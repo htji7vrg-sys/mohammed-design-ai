@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محمد جرافيكي AI</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DFAB55" />
+  <style>
+    :root {
+      --bg: #071210;
+      --panel: #0e211e;
+      --header: #024840;
+      --gold: #DFAB55;
+      --gold-hover: #e9bd72;
+      --text: #f3f6f5;
+      --muted: #9eb3ae;
+      --border: rgba(223, 171, 85, 0.25);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: var(--header);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 18px; color: var(--gold); }
+    .badge {
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--text);
+    }
+    .container {
+      max-width: 720px;
+      margin: 18px auto;
+      padding: 0 14px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    input, select, textarea {
+      width: 100%;
+      background: #081513;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    button {
+      background: var(--gold);
+      color: #081513;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--gold-hover); }
+    .output {
+      white-space: pre-wrap;
+      line-height: 1.7;
+      font-size: 14px;
+      color: var(--text);
+      background: #081513;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 60px;
+    }
+    .status { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎨 محمد جرافيكي AI</h1>
+    <span class="badge">GitHub Pages PWA</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="row">
+        <select id="styleSelect">
+          <option value="فخامة (#024840 و #DFAB55)">ستايل: فخامة (#024840)</option>
+          <option value="حديث وبسيط">ستايل: حديث وبسيط</option>
+          <option value="نيون وتقني">ستايل: نيون وتقني</option>
+        </select>
+        <input id="apiKeyInput" type="password" placeholder="GEMINI_API_KEY (AIza...)" />
+      </div>
+      <textarea id="promptInput" placeholder="اطلب فكرة بوستر، نقد تصميم، خطة أدوبي، أو ريلز..."></textarea>
+      <button id="sendBtn" type="button">إرسال</button>
+      <div id="statusText" class="status">جاهز — يُحفظ المفتاح محلياً في متصفحك فقط.</div>
+      <div id="outputBox" class="output">ستظهر الردود هنا...</div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin:0; font-size:15px; color:var(--gold);">توليد سكربت Illustrator (.jsx)</h3>
+      <input id="colorsInput" type="text" value="#DFAB55, #024840, #121212" />
+      <button id="jsxBtn" type="button">توليد وتنزيل palette_swatch.jsx</button>
+    </section>
+  </main>
+
+  <script>
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const styleSelect = document.getElementById("styleSelect");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const outputBox = document.getElementById("outputBox");
+    const statusText = document.getElementById("statusText");
+    const colorsInput = document.getElementById("colorsInput");
+    const jsxBtn = document.getElementById("jsxBtn");
+
+    apiKeyInput.value = localStorage.getItem("GEMINI_API_KEY") || "";
+    apiKeyInput.addEventListener("change", () => {
+      localStorage.setItem("GEMINI_API_KEY", apiKeyInput.value.trim());
+    });
+
+    sendBtn.addEventListener("click", async () => {
+      const key = apiKeyInput.value.trim();
+      const prompt = promptInput.value.trim();
+      if (!key) {
+        outputBox.textContent = "يرجى إدخال GEMINI_API_KEY أولاً.";
+        return;
+      }
+      if (!prompt) {
+        outputBox.textContent = "اكتب طلبك في صندوق النص أولاً.";
+        return;
+      }
+      localStorage.setItem("GEMINI_API_KEY", key);
+      statusText.textContent = "جاري الإرسال إلى Gemini...";
+      sendBtn.disabled = true;
+
+      try {
+        const fullPrompt = `أنت مساعد تصميم جرافيكي ومونتاج. الستايل المطلوب: ${styleSelect.value}.\nالطلب: ${prompt}`;
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: fullPrompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const text =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+          data?.error?.message ||
+          "لم يتم استلام رد واضح.";
+        outputBox.textContent = text;
+        statusText.textContent = "تم الاستلام.";
+      } catch (err) {
+        outputBox.textContent = "حدث خطأ في الاتصال: " + err.message;
+        statusText.textContent = "فشل الطلب.";
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    jsxBtn.addEventListener("click", () => {
+      const hexList = colorsInput.value
+        .split(",")
+        .map(c => c.trim().replace(/^#/, ""))
+        .filter(c => /^[0-9a-fA-F]{6}$/.test(c));
+
+      const script = [
+        "// Illustrator Palette Swatch Script - Mohammed Graphiky AI",
+        "(function () {",
+        "  if (!app.documents.length) { alert('افتح ملف Illustrator أولاً'); return; }",
+        "  var doc = app.activeDocument;",
+        "  var hexes = [" + hexList.map(h => `'${h}'`).join(", ") + "];",
+        "  for (var i = 0; i < hexes.length; i++) {",
+        "    var rgb = new RGBColor();",
+        "    rgb.red = parseInt(hexes[i].substr(0, 2), 16);",
+        "    rgb.green = parseInt(hexes[i].substr(2, 2), 16);",
+        "    rgb.blue = parseInt(hexes[i].substr(4, 2), 16);",
+        "    var swatch = doc.swatches.add();",
+        "    swatch.name = 'MG_' + hexes[i];",
+        "    swatch.color = rgb;",
+        "  }",
+        "  alert('تمت إضافة الألوان إلى Swatches بنجاح');",
+        "})();"
+      ].join("\n");
+
+      const blob = new Blob([script], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "palette_swatch.jsx";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
